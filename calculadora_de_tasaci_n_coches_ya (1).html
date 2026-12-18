@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculadora de Tasación - Coches Ya!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            black: '#000000',
+                            orange: '#de4305',
+                            gray: '#737372',
+                            white: '#ffffff'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; background-color: #f4f4f3; color: #000000; }
+        .canvas-box { touch-action: none; cursor: crosshair; }
+        @media print {
+            body { background: #ffffff !important; }
+            .no-print { display: none !important; }
+            #docClienteModal { position: static !important; inset: auto !important; background: #ffffff !important; padding: 0 !important; display: block !important; }
+            #docClienteSheet { box-shadow: none !important; border: none !important; max-width: 100% !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+    <!-- Toast de notificaciones -->
+    <div id="toast" class="no-print hidden fixed bottom-5 right-5 z-50 bg-black text-white px-4 py-3 rounded-xl shadow-xl border-l-4 border-[#de4305] text-sm font-semibold">
+        <span id="toastMsg">Listo</span>
+    </div>
+
+    <!-- Cabecera principal -->
+    <header class="no-print sticky top-0 z-30 bg-black text-white border-b border-neutral-800">
+        <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#de4305] flex items-center justify-center font-black text-white text-lg">CY</div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none">Coches Ya! · Tasación Interna</h1>
+                    <p class="text-xs text-neutral-400 mt-0.5">611 947 038 · hola@cochesya.net</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openHistorialModal()" class="px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-xs sm:text-sm font-bold transition">
+                    Historial (<span id="historialCount">0</span>)
+                </button>
+                <button type="button" onclick="openDocCliente()" class="px-3.5 py-2 rounded-xl bg-[#de4305] hover:bg-[#c23a04] text-white text-xs sm:text-sm font-bold transition">
+                    Documento cliente
+                </button>
+                <button type="button" onclick="resetAll()" class="px-3.5 py-2 rounded-xl bg-white text-black hover:bg-neutral-200 text-xs sm:text-sm font-bold transition">
+                    Reiniciar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main class="no-print max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Columna izquierda: Formularios, esquemas y fotos -->
+        <div class="lg:col-span-8 space-y-6">
+
+            <!-- Apartado 1: Vehículo y Mercado -->
+            <section class="bg-white rounded-2xl border border-neutral-200 p-5 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-neutral-100 pb-3">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#de4305]">Apartado 1</span>
+                        <h2 class="text-lg font-extrabold">Vehículo y referencia de mercado</h2>
+                    </div>
+                    <span id="etiquetaBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-neutral-100 text-neutral-700">DGT —</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Marca</label>
+                        <input id="marca" type="text" placeholder="Ej. Seat" oninput="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium focus:outline-none focus:border-black" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Modelo</label>
+                        <input id="modelo" type="text" placeholder="Ej. León" oninput="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium focus:outline-none focus:border-black" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Año</label>
+                        <input id="anio" type="number" placeholder="2015" oninput="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium focus:outline-none focus:border-black" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Kilómetros</label>
+                        <input id="km" type="number" placeholder="135000" oninput="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium focus:outline-none focus:border-black" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Combustible</label>
+                        <select id="combustible" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="Diésel">Diésel</option>
+                            <option value="Gasolina">Gasolina</option>
+                            <option value="Híbrido">Híbrido</option>
+                            <option value="GLP / GNC">GLP / GNC</option>
+                            <option value="Eléctrico">Eléctrico</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Etiqueta DGT</label>
+                        <select id="etiqueta" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="C">Etiqueta C</option>
+                            <option value="B">Etiqueta B</option>
+                            <option value="ECO">Etiqueta ECO</option>
+                            <option value="0">Etiqueta 0</option>
+                            <option value="SIN">Sin etiqueta</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Potencia (CV)</label>
+                        <input id="potencia" type="number" placeholder="115" oninput="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Cambio</label>
+                        <select id="cambio" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="Manual">Manual</option>
+                            <option value="Automático">Automático</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Número de puertas</label>
+                        <select id="puertas" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="5">5 puertas</option>
+                            <option value="3">3 puertas</option>
+                            <option value="4">4 puertas</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Llaves disponibles</label>
+                        <select id="llaves" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="2">2 llaves</option>
+                            <option value="1">1 llave (-120 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Libro de mantenimiento</label>
+                        <select id="libro" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="Sí">Sí, sellado / facturas</option>
+                            <option value="Parcial">Parcial</option>
+                            <option value="No">No disponible</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">ITV en vigor</label>
+                        <select id="itv" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="Sí">Sí</option>
+                            <option value="Caducada">Caducada / por pasar</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Origen</label>
+                        <select id="importado" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="Nacional">Nacional</option>
+                            <option value="Importado">Importado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Color exterior</label>
+                        <input id="colorExterior" type="text" placeholder="Ej. Gris metalizado" oninput="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium" />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Color y material asientos</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="colorAsientos" type="text" placeholder="Negro" oninput="calculate()" class="w-full rounded-xl border border-neutral-300 px-2.5 py-2 text-sm font-medium" />
+                            <select id="materialAsientos" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-2 py-2 text-sm font-medium bg-white">
+                                <option value="Tela">Tela</option>
+                                <option value="Cuero">Cuero</option>
+                                <option value="Mixto">Mixto</option>
+                                <option value="Alcántara">Alcántara</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparables rápidos -->
+                <div class="rounded-2xl bg-neutral-50 border border-neutral-200 p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-xs font-extrabold uppercase tracking-wider text-black">Media de comparables (3 referencias)</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openMarket('cochesnet')" class="px-3 py-1.5 rounded-lg bg-black text-white text-xs font-bold hover:bg-neutral-800">Buscar en coches.net</button>
+                            <button type="button" onclick="openMarket('wallapop')" class="px-3 py-1.5 rounded-lg bg-[#de4305] text-white text-xs font-bold hover:bg-[#c23a04]">Buscar en Wallapop</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input id="comp1" type="number" placeholder="Comparable 1 (€)" oninput="calculate()" class="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold" />
+                        <input id="comp2" type="number" placeholder="Comparable 2 (€)" oninput="calculate()" class="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold" />
+                        <input id="comp3" type="number" placeholder="Comparable 3 (€)" oninput="calculate()" class="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Apartado 2: Estado Mecánico y Estético -->
+            <section class="bg-white rounded-2xl border border-neutral-200 p-5 shadow-sm space-y-4">
+                <div class="border-b border-neutral-100 pb-3">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#de4305]">Apartado 2</span>
+                    <h2 class="text-lg font-extrabold">Estado mecánico, eléctrico y desperfectos</h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">¿Puede circular?</label>
+                        <select id="puedeCircular" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Sí, circula sin problemas</option>
+                            <option value="250">Requiere grúa (-250 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Daños por accidentes</label>
+                        <select id="accidentes" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Sin accidentes</option>
+                            <option value="400">Leves / chapa (-400 €)</option>
+                            <option value="1500">Estructurales (-1.500 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Estado interior</label>
+                        <select id="estadoInterior" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Bueno / muy bueno</option>
+                            <option value="200">Desgaste moderado (-200 €)</option>
+                            <option value="500">Deteriorado (-500 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Estado exterior</label>
+                        <select id="estadoExterior" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Bueno / muy bueno</option>
+                            <option value="250">Arañazos / desgaste (-250 €)</option>
+                            <option value="600">Muy castigado (-600 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Luces de advertencia en cuadro</label>
+                        <select id="lucesCuadro" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Ninguna</option>
+                            <option value="350">Algún testigo encendido (-350 €)</option>
+                            <option value="900">Avería motor / airbag (-900 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Daños y signos de desgaste</label>
+                        <select id="signosDesgaste" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Acorde a km</option>
+                            <option value="250">Por encima de la media (-250 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Motor</label>
+                        <select id="motor" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Perfectas condiciones</option>
+                            <option value="850">Fugas / ruidos / revisión (-850 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Dirección</label>
+                        <select id="direccion" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Perfectas condiciones</option>
+                            <option value="450">Holguras / bomba (-450 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Suspensión</label>
+                        <select id="suspension" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Perfectas condiciones</option>
+                            <option value="400">Amortiguadores / copelas (-400 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Frenos</label>
+                        <select id="frenos" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Perfectas condiciones</option>
+                            <option value="350">Discos / pastillas (-350 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Aire acondicionado</label>
+                        <select id="aire" onchange="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium bg-white">
+                            <option value="0">Perfectas condiciones</option>
+                            <option value="300">No enfría / compresor (-300 €)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#737372] mb-1">Otros arreglos (€)</label>
+                        <input id="otrosArreglos" type="number" placeholder="0" oninput="calculate()" class="w-full rounded-xl border border-neutral-300 px-3 py-2 text-sm font-medium" />
+                    </div>
+                </div>
+
+                <!-- Contadores táctiles -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
+                    <div class="flex items-center justify-between rounded-xl border border-neutral-200 px-4 py-3">
+                        <div>
+                            <p class="text-sm font-bold">Paños a pintar</p>
+                            <p class="text-xs text-[#737372]">140 € por paño</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="changeCounter('panos', -1)" class="w-9 h-9 rounded-lg bg-neutral-100 font-black text-lg">-</button>
+                            <span id="panosCount" class="w-7 text-center font-extrabold">0</span>
+                            <button type="button" onclick="changeCounter('panos', 1)" class="w-9 h-9 rounded-lg bg-black text-white font-black text-lg">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between rounded-xl border border-neutral-200 px-4 py-3">
+                        <div>
+                            <p class="text-sm font-bold">Neumáticos a cambiar</p>
+                            <p class="text-xs text-[#737372]">90 € por neumático</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="changeCounter('neumaticos', -1)" class="w-9 h-9 rounded-lg bg-neutral-100 font-black text-lg">-</button>
+                            <span id="neumaticosCount" class="w-7 text-center font-extrabold">0</span>
+                            <button type="button" onclick="changeCounter('neumaticos', 1)" class="w-9 h-9 rounded-lg bg-black text-white font-black text-lg">+</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Apartado 3: Esquemas interactivos -->
+            <section class="bg-white rounded-2xl border border-neutral-200 p-5 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#de4305]">Apartado 3</span>
+                        <h2 class="text-lg font-extrabold">Esquemas de carrocería (pinta los daños)</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="setBrushColor('#de4305')" class="px-3 py-1.5 rounded-lg bg-[#de4305] text-white text-xs font-bold">Golpe</button>
+                        <button type="button" onclick="setBrushColor('#000000')" class="px-3 py-1.5 rounded-lg bg-black text-white text-xs font-bold">Arañazo</button>
+                        <button type="button" onclick="clearAllCanvases()" class="px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-bold">Limpiar todo</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="border border-neutral-200 rounded-xl p-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-extrabold uppercase">Delante</span>
+                            <button type="button" onclick="clearCanvas('front')" class="text-xs text-[#737372] underline">Limpiar</button>
+                        </div>
+                        <canvas id="canvas-front" width="420" height="190" class="canvas-box w-full h-44 rounded-lg bg-neutral-50 border border-neutral-200"></canvas>
+                    </div>
+                    <div class="border border-neutral-200 rounded-xl p-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-extrabold uppercase">Detrás</span>
+                            <button type="button" onclick="clearCanvas('back')" class="text-xs text-[#737372] underline">Limpiar</button>
+                        </div>
+                        <canvas id="canvas-back" width="420" height="190" class="canvas-box w-full h-44 rounded-lg bg-neutral-50 border border-neutral-200"></canvas>
+                    </div>
+                    <div class="border border-neutral-200 rounded-xl p-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-extrabold uppercase">Lateral Izquierda</span>
+                            <button type="button" onclick="clearCanvas('left')" class="text-xs text-[#737372] underline">Limpiar</button>
+                        </div>
+                        <canvas id="canvas-left" width="420" height="190" class="canvas-box w-full h-44 rounded-lg bg-neutral-50 border border-neutral-200"></canvas>
+                    </div>
+                    <div class="border border-neutral-200 rounded-xl p-3">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-xs font-extrabold uppercase">Lateral Derecha</span>
+                            <button type="button" onclick="clearCanvas('right')" class="text-xs text-[#737372] underline">Limpiar</button>
+                        </div>
+                        <canvas id="canvas-right" width="420" height="190" class="canvas-box w-full h-44 rounded-lg bg-neutral-50 border border-neutral-200"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Apartado 4: 11 Fotografías obligatorias -->
+            <section class="bg-white rounded-2xl border border-neutral-200 p-5 shadow-sm space-y-4">
+                <div class="flex items-center justify-between border-b border-neutral-100 pb-3">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#de4305]">Apartado 4</span>
+                        <h2 class="text-lg font-extrabold">Fotografías del vehículo</h2>
+                    </div>
+                    <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-black text-white"><span id="photosCount">0</span> / 11 fotos</span>
+                </div>
+                <div id="photosGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+            </section>
+        </div>
+
+        <!-- Columna derecha: Panel de resultados -->
+        <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-20 self-start">
+            <div class="bg-black text-white rounded-2xl p-5 shadow-lg space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#de4305]">Resultado interno</span>
+                    <span id="statusBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-300">Sin comparables</span>
+                </div>
+
+                <div class="space-y-2 text-sm border-y border-neutral-800 py-3">
+                    <div class="flex justify-between"><span class="text-neutral-400">Media mercado</span><span id="resMedia" class="font-bold">0 €</span></div>
+                    <div class="flex justify-between"><span class="text-neutral-400">Puesta a punto + margen</span><span class="font-bold text-neutral-300">−2.600 €</span></div>
+                    <div class="flex justify-between"><span class="text-neutral-400">Deducciones estado</span><span id="resDesperfectos" class="font-bold text-[#de4305]">0 €</span></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-neutral-900 rounded-xl p-3 border border-neutral-800">
+                        <p class="text-[11px] text-neutral-400">Oferta inicial</p>
+                        <p id="ofertaInicial" class="text-xl font-black text-[#de4305]">0 €</p>
+                    </div>
+                    <div class="bg-neutral-900 rounded-xl p-3 border border-neutral-800">
+                        <p class="text-[11px] text-neutral-400">Tope máximo</p>
+                        <p id="topeMaximo" class="text-xl font-black text-white">0 €</p>
+                    </div>
+                </div>
+
+                <!-- Precio editable para documento cliente -->
+                <div class="bg-white text-black rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label for="precioClienteManual" class="text-xs font-extrabold">Precio final documento cliente (€)</label>
+                        <button type="button" onclick="resetPrecioClienteManual()" class="text-[11px] font-bold text-[#de4305] underline">Restablecer</button>
+                    </div>
+                    <input id="precioClienteManual" type="number" oninput="precioClienteEditadoManual = true; calculate();" class="w-full rounded-lg border border-neutral-300 px-3 py-2 text-base font-black" />
+                    <p id="estadoPrecioCliente" class="text-[11px] text-[#737372]">Sincronizado con la oferta inicial recomendada.</p>
+                    <div id="alertaPrecioSuperaTope" class="hidden rounded-lg bg-red-50 border border-red-400 px-2.5 py-2 text-[11px] font-bold text-red-900">
+                        Atención: este precio supera el tope máximo de compra (solo visible internamente).
+                    </div>
+                </div>
+
+                <div id="alertasContainer" class="space-y-2"></div>
+
+                <!-- Webhook opcional para envío automático -->
+                <div class="space-y-1.5">
+                    <label for="webhookUrl" class="block text-[11px] text-neutral-400">Webhook copia correo (opcional)</label>
+                    <input id="webhookUrl" type="url" placeholder="https://hook.make.com/..." class="w-full rounded-xl bg-neutral-900 border border-neutral-700 px-3 py-2 text-xs text-white" />
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <button type="button" onclick="guardarTasacion()" class="w-full py-3 rounded-xl bg-[#de4305] hover:bg-[#c23a04] text-white font-extrabold text-sm transition">
+                        Guardar y enviar copia a hola@cochesya.net
+                    </button>
+                    <button type="button" onclick="copySummary()" class="w-full py-2.5 rounded-xl bg-white text-black hover:bg-neutral-200 font-bold text-sm transition">
+                        Copiar resumen WhatsApp / CRM
+                    </button>
+                    <button type="button" onclick="openDocCliente()" class="w-full py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-bold text-sm transition">
+                        Generar tasación para el cliente
+                    </button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Modal Documento Cliente (Imprimible / PDF) -->
+    <div id="docClienteModal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 overflow-y-auto">
+        <div id="docClienteSheet" class="max-w-3xl mx-auto bg-white rounded-2xl p-6 sm:p-8 shadow-2xl space-y-6">
+            <div class="no-print flex flex-wrap justify-between items-center gap-2 border-b border-neutral-200 pb-4">
+                <span class="text-sm font-extrabold">Vista previa de tasación para el cliente</span>
+                <div class="flex gap-2">
+                    <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-[#de4305] text-white text-sm font-bold">Imprimir / Guardar PDF</button>
+                    <button type="button" onclick="closeDocCliente()" class="px-4 py-2 rounded-xl bg-black text-white text-sm font-bold">Cerrar</button>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-black pb-4">
+                <div>
+                    <h2 class="text-2xl font-black tracking-tight">Coches Ya!</h2>
+                    <p class="text-sm text-[#737372]">Tel: 611 947 038 · hola@cochesya.net</p>
+                </div>
+                <div class="text-right">
+                    <span class="inline-block px-3 py-1 rounded-full bg-black text-white text-xs font-bold">Validez: 15 días o 200 km</span>
+                    <p id="docFecha" class="text-xs text-[#737372] mt-1"></p>
+                </div>
+            </div>
+
+            <div id="docFicha" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm bg-neutral-50 rounded-xl p-4 border border-neutral-200"></div>
+
+            <div>
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#737372] mb-2">Esquemas de carrocería</h3>
+                <div id="docEsquemas" class="grid grid-cols-2 gap-3"></div>
+            </div>
+
+            <div class="rounded-2xl bg-black text-white p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <p class="text-xs uppercase tracking-wider text-neutral-400">Oferta de compra orientativa</p>
+                    <p class="text-xs text-neutral-300 mt-0.5">Válida 15 días o 200 km (lo que ocurra antes), sujeta a verificación.</p>
+                </div>
+                <p id="docPrecio" class="text-3xl font-black text-[#de4305]">0 €</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Historial -->
+    <div id="historialModal" class="hidden fixed inset-0 z-50 bg-black/75 p-4 overflow-y-auto">
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+                <h3 class="text-lg font-black">Tasaciones guardadas</h3>
+                <button type="button" onclick="closeHistorialModal()" class="px-3 py-1.5 rounded-lg bg-black text-white text-xs font-bold">Cerrar</button>
+            </div>
+            <div id="historialList" class="space-y-2.5"></div>
+        </div>
+    </div>
+
+    <script>
+        const DEDUCCION_FIJA = 2600; // 600 € puesta a la venta + 2.000 € margen mínimo rentable
+        const COLCHON_NEGOCIACION = 300;
+        const STORAGE_KEY = 'cochesya_tasaciones_v1';
+
+        const PHOTO_LABELS = [
+            'Delante', 'Detrás', 'Izquierda', 'Derecha', 'Techo',
+            'Parte delantera interior', 'Cuadro del piloto', 'Parte trasera',
+            'Maletero', 'Capó abierto', 'Varilla de aceite'
+        ];
+
+        let panos = 0;
+        let neumaticos = 0;
+        let lastCalculatedOferta = 0;
+        let precioClienteEditadoManual = false;
+        let lastTopeMaximo = 0;
+        let lastOfertaInicial = 0;
+        let brushColor = '#de4305';
+        const photosData = new Array(PHOTO_LABELS.length).fill(null);
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        function getNum(id) {
+            const v = parseFloat(document.getElementById(id)?.value || '0');
+            return Number.isFinite(v) ? v : 0;
+        }
+
+        function formatEuro(amount) {
+            return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Math.round(amount)) + ' €';
+        }
+
+        function changeCounter(type, delta) {
+            if (type === 'panos') panos = Math.max(0, panos + delta);
+            if (type === 'neumaticos') neumaticos = Math.max(0, neumaticos + delta);
+            document.getElementById('panosCount').textContent = panos;
+            document.getElementById('neumaticosCount').textContent = neumaticos;
+            calculate();
+        }
+
+        function openMarket(site) {
+            const q = encodeURIComponent(`${document.getElementById('marca').value} ${document.getElementById('modelo').value} ${document.getElementById('anio').value}`.trim());
+            const url = site === 'cochesnet'
+                ? `https://www.coches.net/segunda-mano/?q=${q}`
+                : `https://es.wallapop.com/app/search?keywords=${q}`;
+            window.open(url, '_blank', 'noopener');
+        }
+
+        function calculate() {
+            const comps = [getNum('comp1'), getNum('comp2'), getNum('comp3')].filter(v => v > 0);
+            const mediaMercado = comps.length ? comps.reduce((a, b) => a + b, 0) / comps.length : 0;
+
+            const llavesDesc = document.getElementById('llaves').value === '1' ? 120 : 0;
+            const selectsDesc = [
+                'puedeCircular', 'accidentes', 'estadoInterior', 'estadoExterior',
+                'lucesCuadro', 'signosDesgaste', 'motor', 'direccion', 'suspension', 'frenos', 'aire'
+            ].reduce((sum, id) => sum + getNum(id), 0);
+
+            const totalDeducciones = llavesDesc + selectsDesc + (panos * 140) + (neumaticos * 90) + getNum('otrosArreglos');
+            const topeMaximo = mediaMercado > 0 ? mediaMercado - DEDUCCION_FIJA - totalDeducciones : 0;
+            const ofertaInicial = mediaMercado > 0 ? topeMaximo - COLCHON_NEGOCIACION : 0;
+
+            lastTopeMaximo = topeMaximo;
+            lastOfertaInicial = ofertaInicial;
+
+            document.getElementById('resMedia').textContent = formatEuro(mediaMercado);
+            document.getElementById('resDesperfectos').textContent = totalDeducciones > 0 ? '−' + formatEuro(totalDeducciones) : '0 €';
+            document.getElementById('topeMaximo').textContent = formatEuro(topeMaximo);
+            document.getElementById('ofertaInicial').textContent = formatEuro(ofertaInicial);
+            lastCalculatedOferta = Math.max(0, ofertaInicial);
+
+            const precioInput = document.getElementById('precioClienteManual');
+            if (!precioClienteEditadoManual) {
+                precioInput.value = Math.round(lastCalculatedOferta);
+            }
+            const precioClienteActual = getNum('precioClienteManual');
+            const superaTope = mediaMercado > 0 && precioClienteActual > topeMaximo;
+            document.getElementById('alertaPrecioSuperaTope').classList.toggle('hidden', !superaTope);
+
+            const estadoPrecioCliente = document.getElementById('estadoPrecioCliente');
+            if (!precioClienteEditadoManual) {
+                estadoPrecioCliente.textContent = 'Sincronizado con la oferta inicial recomendada.';
+                estadoPrecioCliente.className = 'text-[11px] text-[#737372]';
+            } else {
+                estadoPrecioCliente.textContent = 'Importe editado manualmente.';
+                estadoPrecioCliente.className = 'text-[11px] font-bold text-[#de4305]';
+            }
+
+            const etiqueta = document.getElementById('etiqueta').value;
+            const etiquetaBadge = document.getElementById('etiquetaBadge');
+            etiquetaBadge.textContent = etiqueta === 'SIN' ? 'Sin etiqueta (ZBE)' : `DGT ${etiqueta}`;
+            etiquetaBadge.className = etiqueta === 'SIN'
+                ? 'text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-800'
+                : 'text-xs font-bold px-3 py-1 rounded-full bg-neutral-100 text-neutral-800';
+
+            const statusBadge = document.getElementById('statusBadge');
+            if (mediaMercado <= 0) {
+                statusBadge.textContent = 'Sin comparables';
+                statusBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-neutral-800 text-neutral-300';
+            } else if (topeMaximo <= 0) {
+                statusBadge.textContent = 'No rentable';
+                statusBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-600 text-white';
+            } else {
+                statusBadge.textContent = 'Calculado';
+                statusBadge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#de4305] text-white';
+            }
+
+            const alertas = [];
+            if (document.getElementById('puedeCircular').value !== '0') alertas.push('El vehículo no puede circular / requiere grúa.');
+            if (document.getElementById('accidentes').value === '1500') alertas.push('Daño estructural declarado.');
+            if (document.getElementById('lucesCuadro').value !== '0') alertas.push('Testigos encendidos en el cuadro.');
+            if (etiqueta === 'SIN') alertas.push('Sin etiqueta DGT: posible restricción ZBE.');
+            document.getElementById('alertasContainer').innerHTML = alertas.map(msg =>
+                `<div class="rounded-xl bg-red-50 border border-red-400 px-3 py-2 text-xs font-bold text-red-900">${msg}</div>`
+            ).join('');
+        }
+
+        function resetPrecioClienteManual() {
+            precioClienteEditadoManual = false;
+            calculate();
+            showToast('Precio restablecido al calculado');
+        }
+
+        // Canvas de esquemas
+        const VIEWS = ['front', 'back', 'left', 'right'];
+        function drawSilhouette(ctx, view) {
+            ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
+            // Guías sutiles de referencia
+            ctx.strokeStyle = '#ececeb';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(0, 162);
+            ctx.lineTo(ctx.canvas.width, 162);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.strokeStyle = '#262626';
+            ctx.fillStyle = '#f8f8f7';
+            ctx.lineWidth = 2.4;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+
+            if (view === 'front' || view === 'back') {
+                const isFront = view === 'front';
+
+                // Techo y pilares
+                ctx.beginPath();
+                ctx.moveTo(132, 62);
+                ctx.quadraticCurveTo(210, 42, 288, 62);
+                ctx.lineTo(318, 98);
+                ctx.lineTo(102, 98);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Luna delantera / trasera
+                ctx.fillStyle = '#e8e8e6';
+                ctx.beginPath();
+                ctx.moveTo(142, 67);
+                ctx.quadraticCurveTo(210, 52, 278, 67);
+                ctx.lineTo(301, 93);
+                ctx.lineTo(119, 93);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Retrovisores
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.roundRect(76, 94, 28, 16, 6);
+                ctx.roundRect(316, 94, 28, 16, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                // Carrocería principal
+                ctx.fillStyle = '#f8f8f7';
+                ctx.beginPath();
+                ctx.moveTo(96, 98);
+                ctx.quadraticCurveTo(210, 92, 324, 98);
+                ctx.lineTo(334, 152);
+                ctx.quadraticCurveTo(332, 163, 318, 164);
+                ctx.lineTo(102, 164);
+                ctx.quadraticCurveTo(88, 163, 86, 152);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Faros / pilotos
+                ctx.fillStyle = isFront ? '#fff3d6' : '#ffd8cf';
+                ctx.beginPath();
+                ctx.roundRect(102, 108, 56, 22, 7);
+                ctx.roundRect(262, 108, 56, 22, 7);
+                ctx.fill();
+                ctx.stroke();
+
+                // Parrilla / matrícula
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.roundRect(166, 109, 88, 25, 5);
+                ctx.fill();
+                ctx.stroke();
+
+                // Paragolpes inferior
+                ctx.beginPath();
+                ctx.roundRect(120, 140, 180, 21, 7);
+                ctx.stroke();
+
+                // Ruedas asomando
+                ctx.fillStyle = '#333333';
+                ctx.fillRect(98, 158, 34, 14);
+                ctx.fillRect(288, 158, 34, 14);
+            } else {
+                const isLeft = view === 'left';
+                ctx.save();
+                if (!isLeft) {
+                    ctx.translate(ctx.canvas.width, 0);
+                    ctx.scale(-1, 1);
+                }
+
+                // Silueta lateral detallada (morro a la izquierda, trasera a la derecha)
+                ctx.beginPath();
+                ctx.moveTo(46, 134);
+                ctx.quadraticCurveTo(48, 113, 74, 108);
+                ctx.lineTo(116, 103);
+                ctx.lineTo(164, 58);
+                ctx.quadraticCurveTo(212, 49, 272, 57);
+                ctx.lineTo(334, 98);
+                ctx.lineTo(374, 108);
+                ctx.quadraticCurveTo(386, 116, 384, 138);
+                ctx.lineTo(376, 150);
+                ctx.lineTo(356, 150);
+                ctx.arc(322, 150, 31, 0, Math.PI, true);
+                ctx.lineTo(148, 150);
+                ctx.arc(114, 150, 31, 0, Math.PI, true);
+                ctx.lineTo(54, 150);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Ventanillas
+                ctx.fillStyle = '#e8e8e6';
+                ctx.beginPath();
+                ctx.moveTo(168, 66);
+                ctx.lineTo(218, 64);
+                ctx.lineTo(218, 98);
+                ctx.lineTo(132, 98);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(226, 64);
+                ctx.lineTo(268, 66);
+                ctx.lineTo(316, 98);
+                ctx.lineTo(226, 98);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Líneas de puertas y manetas
+                ctx.beginPath();
+                ctx.moveTo(126, 103);
+                ctx.lineTo(126, 148);
+                ctx.moveTo(222, 64);
+                ctx.lineTo(222, 148);
+                ctx.moveTo(318, 98);
+                ctx.lineTo(322, 148);
+                ctx.stroke();
+
+                ctx.fillStyle = '#262626';
+                ctx.fillRect(196, 108, 16, 5);
+                ctx.fillRect(292, 108, 16, 5);
+
+                // Retrovisor
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.roundRect(142, 86, 20, 13, 5);
+                ctx.fill();
+                ctx.stroke();
+
+                // Ruedas y llantas
+                [114, 322].forEach(cx => {
+                    ctx.fillStyle = '#1f1f1f';
+                    ctx.beginPath();
+                    ctx.arc(cx, 150, 27, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(cx, 150, 14, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                });
+
+                ctx.restore();
+            }
+
+            // Etiqueta discreta en esquina
+            ctx.fillStyle = '#737372';
+            ctx.font = '700 11px Inter, sans-serif';
+            const titles = { front: 'FRONTAL', back: 'TRASERA', left: 'IZQUIERDA', right: 'DERECHA' };
+            ctx.fillText(titles[view] || '', 12, 22);
+
+            ctx.restore();
+        }
+
+        function initCanvases() {
+            VIEWS.forEach(view => {
+                const canvas = document.getElementById(`canvas-${view}`);
+                const ctx = canvas.getContext('2d');
+                drawSilhouette(ctx, view);
+                let drawing = false;
+
+                const pos = e => {
+                    const rect = canvas.getBoundingClientRect();
+                    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                    return {
+                        x: ((clientX - rect.left) / rect.width) * canvas.width,
+                        y: ((clientY - rect.top) / rect.height) * canvas.height
+                    };
+                };
+
+                const start = e => { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+                const move = e => {
+                    if (!drawing) return;
+                    e.preventDefault();
+                    const p = pos(e);
+                    ctx.strokeStyle = brushColor;
+                    ctx.lineWidth = 5;
+                    ctx.lineCap = 'round';
+                    ctx.lineTo(p.x, p.y);
+                    ctx.stroke();
+                };
+                const end = () => { drawing = false; };
+
+                canvas.addEventListener('mousedown', start);
+                canvas.addEventListener('mousemove', move);
+                window.addEventListener('mouseup', end);
+                canvas.addEventListener('touchstart', start, { passive: false });
+                canvas.addEventListener('touchmove', move, { passive: false });
+                window.addEventListener('touchend', end);
+            });
+        }
+
+        function setBrushColor(c) { brushColor = c; showToast(c === '#de4305' ? 'Pincel: Golpe' : 'Pincel: Arañazo'); }
+        function clearCanvas(view) { drawSilhouette(document.getElementById(`canvas-${view}`).getContext('2d'), view); }
+        function clearAllCanvases() { VIEWS.forEach(clearCanvas); }
+
+        // Fotos
+        function initPhotos() {
+            const grid = document.getElementById('photosGrid');
+            grid.innerHTML = PHOTO_LABELS.map((label, i) => `
+                <label class="border border-dashed border-neutral-300 rounded-xl p-2.5 flex flex-col items-center justify-center text-center cursor-pointer hover:border-black bg-neutral-50 min-h-[110px]">
+                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePhoto(${i}, this)" />
+                    <img id="photoPreview-${i}" class="hidden w-full h-20 object-cover rounded-lg mb-1.5" alt="${label}" />
+                    <span class="text-[11px] font-bold leading-tight">${label}</span>
+                </label>
+            `).join('');
+        }
+
+        function handlePhoto(i, input) {
+            const file = input.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                photosData[i] = reader.result;
+                const img = document.getElementById(`photoPreview-${i}`);
+                img.src = reader.result;
+                img.classList.remove('hidden');
+                document.getElementById('photosCount').textContent = photosData.filter(Boolean).length;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function buildSummaryText() {
+            const veh = `${document.getElementById('marca').value || '-'} ${document.getElementById('modelo').value || '-'} (${document.getElementById('anio').value || '-'})`;
+            const precioCliente = getNum('precioClienteManual');
+            return [
+                `TASACIÓN COCHES YA!`,
+                `Vehículo: ${veh}`,
+                `Km: ${document.getElementById('km').value || '-'} · ${document.getElementById('combustible').value} · ${document.getElementById('cambio').value}`,
+                `Fotos cargadas: ${photosData.filter(Boolean).length}/11`,
+                `Oferta inicial calculada: ${formatEuro(lastOfertaInicial)}`,
+                `Tope máximo interno: ${formatEuro(lastTopeMaximo)}`,
+                `Precio documento cliente: ${formatEuro(precioCliente)}`,
+                `Validez: 15 días o 200 km (lo que ocurra antes)`
+            ].join('\n');
+        }
+
+        function copySummary() {
+            const text = buildSummaryText();
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Resumen copiado al portapapeles');
+        }
+
+        function openDocCliente() {
+            document.getElementById('docFecha').textContent = new Date().toLocaleDateString('es-ES');
+            const items = [
+                ['Vehículo', `${document.getElementById('marca').value || '-'} ${document.getElementById('modelo').value || '-'}`],
+                ['Año', document.getElementById('anio').value || '-'],
+                ['Kilómetros', document.getElementById('km').value ? `${document.getElementById('km').value} km` : '-'],
+                ['Combustible / Cambio', `${document.getElementById('combustible').value} / ${document.getElementById('cambio').value}`],
+                ['Potencia / Puertas', `${document.getElementById('potencia').value || '-'} CV / ${document.getElementById('puertas').value}p`],
+                ['ITV / Llaves', `${document.getElementById('itv').value} / ${document.getElementById('llaves').value}`]
+            ];
+            document.getElementById('docFicha').innerHTML = items.map(([k, v]) =>
+                `<div><span class="text-[11px] text-[#737372] block">${k}</span><span class="font-bold">${v}</span></div>`
+            ).join('');
+
+            document.getElementById('docEsquemas').innerHTML = VIEWS.map(v => {
+                const src = document.getElementById(`canvas-${v}`).toDataURL('image/png');
+                return `<img src="${src}" class="w-full rounded-lg border border-neutral-200" alt="${v}" />`;
+            }).join('');
+
+            document.getElementById('docPrecio').textContent = formatEuro(getNum('precioClienteManual'));
+            document.getElementById('docClienteModal').classList.remove('hidden');
+        }
+
+        function closeDocCliente() { document.getElementById('docClienteModal').classList.add('hidden'); }
+
+        async function guardarTasacion() {
+            const record = {
+                id: Date.now(),
+                fecha: new Date().toLocaleString('es-ES'),
+                vehiculo: `${document.getElementById('marca').value || 'Sin marca'} ${document.getElementById('modelo').value || ''}`.trim(),
+                precioCliente: getNum('precioClienteManual'),
+                resumen: buildSummaryText()
+            };
+            const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            list.unshift(record);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            updateHistorialCount();
+
+            copySummary();
+            const webhook = document.getElementById('webhookUrl').value.trim();
+            if (webhook) {
+                try {
+                    await fetch(webhook, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ to: 'hola@cochesya.net', ...record })
+                    });
+                    showToast('Guardada y enviada por Webhook a hola@cochesya.net');
+                    return;
+                } catch (_) {}
+            }
+            const mailto = `mailto:hola@cochesya.net?subject=${encodeURIComponent('Tasación: ' + record.vehiculo)}&body=${encodeURIComponent(record.resumen)}`;
+            window.location.href = mailto;
+            showToast('Tasación guardada y correo preparado para hola@cochesya.net');
+        }
+
+        function updateHistorialCount() {
+            const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            document.getElementById('historialCount').textContent = list.length;
+        }
+
+        function openHistorialModal() {
+            const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const container = document.getElementById('historialList');
+            container.innerHTML = list.length ? list.map((item, idx) => `
+                <div class="rounded-xl border border-neutral-200 p-3.5 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-bold text-sm">${item.vehiculo} · <span class="text-[#de4305]">${formatEuro(item.precioCliente)}</span></p>
+                        <p class="text-xs text-[#737372]">${item.fecha}</p>
+                    </div>
+                    <button type="button" onclick="deleteHistorial(${idx})" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-bold">Borrar</button>
+                </div>
+            `).join('') : '<p class="text-sm text-[#737372]">No hay tasaciones guardadas todavía.</p>';
+            document.getElementById('historialModal').classList.remove('hidden');
+        }
+
+        function closeHistorialModal() { document.getElementById('historialModal').classList.add('hidden'); }
+        function deleteHistorial(idx) {
+            const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            list.splice(idx, 1);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            updateHistorialCount();
+            openHistorialModal();
+        }
+
+        function resetAll() {
+            document.querySelectorAll('input, select').forEach(el => {
+                if (el.id === 'webhookUrl') return;
+                if (el.tagName === 'INPUT') el.value = '';
+                if (el.tagName === 'SELECT') el.selectedIndex = 0;
+            });
+            panos = 0; neumaticos = 0; precioClienteEditadoManual = false;
+            document.getElementById('panosCount').textContent = '0';
+            document.getElementById('neumaticosCount').textContent = '0';
+            clearAllCanvases();
+            photosData.fill(null);
+            initPhotos();
+            document.getElementById('photosCount').textContent = '0';
+            calculate();
+            showToast('Formulario reiniciado');
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initCanvases();
+            initPhotos();
+            updateHistorialCount();
+            calculate();
+        });
+    </script>
+</body>
+</html>
